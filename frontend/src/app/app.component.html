@@ -1,0 +1,148 @@
+<div class="app">
+  <header class="header">
+    <div class="logo">
+      <span class="logo-icon">◇</span>
+      <h1>RAG Assistant</h1>
+      <span class="tagline">Interrogez vos documents avec l'IA</span>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- Upload -->
+    <section class="section upload-section">
+      <h2 class="section-title">
+        <span class="icon">📄</span>
+        Importer un document
+      </h2>
+      <div
+        class="dropzone"
+        [class.dragging]="isDragging"
+        [class.uploading]="isUploading"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onDrop($event)"
+      >
+        <input
+          type="file"
+          #fileInput
+          accept=".pdf,.txt"
+          (change)="onFileSelect($event)"
+          hidden
+        />
+        <button
+          type="button"
+          class="dropzone-trigger"
+          [disabled]="isUploading"
+          (click)="fileInput.click()"
+        >
+          @if (isUploading) {
+            <span class="spinner"></span>
+            <span>Indexation en cours...</span>
+          } @else if (file) {
+            <span>{{ file.name }}</span>
+          } @else {
+            <span class="dropzone-text">Glissez un fichier ici ou cliquez pour parcourir</span>
+            <span class="dropzone-hint">PDF ou TXT uniquement</span>
+          }
+        </button>
+      </div>
+      @if (uploadResult) {
+        <div
+          class="message"
+          [class.success]="uploadResult.success"
+          [class.error]="!uploadResult.success"
+        >
+          <span>{{ uploadResult.message }}</span>
+          <button type="button" class="close-btn" (click)="clearUploadResult()" aria-label="Fermer">×</button>
+        </div>
+      }
+    </section>
+
+    <!-- Chat -->
+    <section class="section chat-section">
+      <div class="chat-header">
+        <h2 class="section-title">
+          <span class="icon">💬</span>
+          Posez votre question
+        </h2>
+        <div class="chat-actions">
+          <button type="button" class="btn-history" (click)="toggleHistory()" [class.active]="historyOpen">
+            📋 Historique
+          </button>
+          <button type="button" class="btn-new" (click)="newConversation()">
+            ➕ Nouvelle conversation
+          </button>
+        </div>
+      </div>
+
+      @if (historyOpen) {
+        <div class="history-panel">
+          @if (conversations.length === 0) {
+            <p class="history-empty">Aucune conversation sauvegardée.</p>
+          } @else {
+            <ul class="history-list">
+              @for (conv of conversations; track conv.id) {
+                <li
+                  class="history-item"
+                  [class.active]="currentConversationId === conv.id"
+                  (click)="loadConversation(conv)"
+                >
+                  <span class="history-title">{{ conv.title }}</span>
+                  <span class="history-date">{{ formatDate(conv.createdAt) }}</span>
+                  <button
+                    type="button"
+                    class="btn-delete"
+                    (click)="deleteConversation($event, conv.id)"
+                    aria-label="Supprimer"
+                  >
+                    ×
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      }
+      <div class="chat-container">
+        <div class="messages" #messagesEl>
+          @if (messages.length === 0) {
+            <div class="empty-state">
+              <p>Commencez par importer un document, puis posez une question sur son contenu.</p>
+            </div>
+          } @else {
+            @for (msg of messages; track $index) {
+              <div class="message-bubble" [class.user]="msg.role === 'user'" [class.assistant]="msg.role === 'assistant'">
+                <span class="bubble-role">{{ msg.role === 'user' ? 'Vous' : 'Assistant' }}</span>
+                <p class="bubble-content">{{ msg.content }}</p>
+              </div>
+            }
+            @if (isAsking) {
+              <div class="message-bubble assistant">
+                <span class="bubble-role">Assistant</span>
+                <p class="bubble-content"><span class="typing">Réflexion en cours</span><span class="dots">...</span></p>
+              </div>
+            }
+          }
+        </div>
+        <form class="chat-form" (ngSubmit)="sendQuestion()">
+          <input
+            type="text"
+            class="chat-input"
+            [(ngModel)]="question"
+            name="question"
+            placeholder="Votre question..."
+            [disabled]="isAsking"
+            (keydown.enter)="$event.preventDefault(); sendQuestion()"
+          />
+          <button type="submit" class="send-btn" [disabled]="!question.trim() || isAsking">
+            <span>Envoyer</span>
+          </button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>RAG Assistant · Documents PDF & TXT</span>
+  </footer>
+</div>
